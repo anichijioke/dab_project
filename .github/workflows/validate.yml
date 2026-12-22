@@ -1,0 +1,41 @@
+name: Validate production bundle
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validate-prod:
+    name: Validate production bundle
+    runs-on: ubuntu-latest
+
+    env:
+        DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+        DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+        BUNDLE_VAR_warehouse_id: ${{ secrets.DATABRICKS_WAREHOUSE_ID }}
+
+    steps:
+      - name: Check out pull request
+        uses: actions/checkout@v4
+
+      - name: Install Databricks CLI
+        uses: databricks/setup-cli@main
+        with:
+          version: 1.30.0
+      
+      - name: Dev - Bundle Summary
+        run: databricks bundle summary -t dev
+
+      - name: Dev - Bundle Validate
+        run: databricks bundle validate -t dev
+
+
+      - name: Prod - Bundle Summary
+        run: databricks bundle summary -t prod
+
+      - name: Validate production target
+        run: databricks bundle validate --target prod

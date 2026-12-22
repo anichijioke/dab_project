@@ -1,0 +1,58 @@
+name: Deploy DABs on PR Merge
+
+on:
+  pull_request:
+    types: [closed]
+    branches:
+      - main
+
+jobs:
+  deploy-dev-and-prod:
+    # Crucial: ensures this runs ONLY when the PR was actually merged, not just closed without merging
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      BUNDLE_VAR_warehouse_id: ${{ secrets.DATABRICKS_WAREHOUSE_ID }}
+
+    steps:   
+      - name: Checkout merged code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.16"
+
+      - name: Run unit tests
+        run: |
+          pip install pytest uv
+          uv sync
+          uv run pytest
+
+      - name: Install Databricks CLI
+        uses: databricks/setup-cli@main
+        with:
+          version: 1.30.0
+
+      # --- DEV DEPLOYMENT ---
+      - name: Dev - Bundle Summary
+        run: databricks bundle summary -t dev
+
+      - name: Dev - Bundle Validate
+        run: databricks bundle validate -t dev
+
+      - name: Dev - Bundle Deploy
+        run: databricks bundle deploy -t dev
+
+      # --- PROD DEPLOYMENT ---
+      - name: Prod - Bundle Summary
+        run: databricks bundle summary -t prod
+
+      - name: Prod - Bundle Validate
+        run: databricks bundle validate -t prod
+
+      - name: Prod - Bundle Deploy
+        run: databricks bundle deploy -t prod
