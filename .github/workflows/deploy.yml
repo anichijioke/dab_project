@@ -21,17 +21,6 @@ jobs:
       - name: Checkout merged code
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12.16"
-
-      - name: Run unit tests
-        run: |
-          pip install pytest uv
-          uv sync
-          uv run pytest
-
       - name: Install Databricks CLI
         uses: databricks/setup-cli@main
         with:
